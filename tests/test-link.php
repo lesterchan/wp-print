@@ -273,7 +273,9 @@ class WP_Print_Link_Test extends WP_Print_TestCase {
 
 		$this->assertStringContainsString( 'aria-label="Print This Post"', $output, 'An icon-only template carries an accessible name.' );
 		$this->assertStringContainsString( 'WP-PrintIcon', $output, 'With the icon itself.' );
-		$this->assertSame( 1, substr_count( $output, '<a href=' ), 'In one anchor, not two.' );
+		// Counted by tag, not by '<a href=': WordPress 7.2's kses writes the
+		// attributes back in alphabetical order, so aria-label comes first.
+		$this->assertSame( 1, preg_match_all( '/<a\s/', $output ), 'In one anchor, not two.' );
 	}
 
 	/**
@@ -516,9 +518,11 @@ class WP_Print_Link_Test extends WP_Print_TestCase {
 	 */
 	public function data_hostile_templates() {
 		return array(
+			// Only the wording outside the element: since WordPress 7.2, kses
+			// drops a script element's text along with its tags.
 			'a script element in the wording'  => array(
 				'<a href="%PRINT_URL%" rel="nofollow">Print <script>window.__pwned = 1;</script></a>',
-				'window.__pwned = 1;',
+				'Print',
 			),
 			'an error-firing image'            => array(
 				'<a href="%PRINT_URL%" rel="nofollow">Print <img src=x onerror="window.__pwned = 1"></a>',

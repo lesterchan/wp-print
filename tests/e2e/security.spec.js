@@ -84,8 +84,10 @@ test.describe( 'A hostile option row stays inert', () => {
 		// actually uses.
 		expect( await pwned( page ) ).toBe( false );
 
+		// Since WordPress 7.2 kses drops the script's text with its tags, so only
+		// the wording around it is left to assert.
 		await expect( content.locator( 'script' ) ).toHaveCount( 0 );
-		await expect( content ).toContainText( 'window.__pwned' );
+		await expect( content.locator( 'a[rel="nofollow"]' ) ).toContainText( 'Print' );
 	} );
 
 	test( 'the template tag renders the same hostile link wording as text', async ( {
@@ -113,7 +115,7 @@ test.describe( 'A hostile option row stays inert', () => {
 		expect( await pwned( page ) ).toBe( false );
 
 		await expect( tag.locator( 'script' ) ).toHaveCount( 0 );
-		await expect( tag ).toContainText( 'window.__pwned' );
+		await expect( tag.locator( 'a[rel="nofollow"]' ) ).toContainText( 'Print' );
 	} );
 
 	test( 'wording escaped into a template attribute stays inside it', async ( {
@@ -188,11 +190,9 @@ test.describe( 'A hostile option row stays inert', () => {
 
 		// wp_kses_post() at the sink: it keeps a bare <img>, because a site
 		// putting a logo in its copyright line is reasonable, and strips only the
-		// handler. The script goes entirely, and its text survives -- which is
-		// what the second assertion is for.
+		// handler. The script goes entirely, text included since WordPress 7.2.
 		await expect( disclaimer.locator( 'script' ) ).toHaveCount( 0 );
 		await expect( disclaimer.locator( 'img[onerror]' ) ).toHaveCount( 0 );
-		await expect( disclaimer ).toContainText( 'window.__pwned' );
 	} );
 
 	test( 'a post body holding a script does not run in the printed document', async ( {
